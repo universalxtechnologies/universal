@@ -4,8 +4,8 @@ from flask_cors import CORS
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, ContextTypes
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "PASTE_YOUR_TOKEN_HERE")
-ADMIN_ID = 123456789 # <-- PUT YOUR TELEGRAM ID HERE. Get it from @userinfobot
+BOT_TOKEN = os.environ.get(9251037779:AAF5xd0hwzE03b2svaXVlcI8Dd68kn06sLE)
+ADMIN_ID = 7690182229 # <-- 
 BOT_USERNAME = "universalxtechnologies_bot"
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://your-app-on-render.com")
 
