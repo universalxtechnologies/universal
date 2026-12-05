@@ -1,0 +1,61 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial}body{background:#000;color:#fff;margin:0;padding-bottom:80px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px}
+.logo{width:36px;height:36px;background:#1e90ff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;position:relative;overflow:hidden}
+.logo:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#000}
+.balance{background:#1a1a1a;padding:8px 14px;border-radius:20px;font-weight:bold}
+.dots{font-size:22px;cursor:pointer;position:relative}
+.menu{position:absolute;right:10px;top:55px;background:#1a1a1a;border-radius:12px;display:none;z-index:99;width:180px;overflow:hidden}
+.menu div{padding:13px;border-bottom:1px solid #333;cursor:pointer}
+.circle{width:260px;height:260px;border:4px solid #1e90ff;border-radius:50%;margin:25px auto;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.liquid{position:absolute;bottom:0;left:0;right:0;background:#1e90ff;opacity:.55;transition:height 1s}
+.card{background:#1a1a1a;margin:12px;border-radius:16px;padding:16px}
+.btn{background:#1e90ff;color:#fff;border:none;padding:13px;width:100%;border-radius:12px;font-weight:bold;font-size:16px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #333;background:#222;color:#fff}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#111;display:flex;justify-content:space-around;padding:12px 0}
+.bottom div{cursor:pointer;text-align:center;font-size:13px}
+.active{color:#1e90ff;font-weight:bold}
+.task{display:flex;justify-content:space-between;align-items:center;background:#222;padding:12px;border-radius:12px;margin-bottom:10px}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:100}
+.popup>div{background:#1a1a1a;padding:20px;border-radius:16px;width:85%}
+</style></head><body>
+<div class="top"><div style="display:flex;align-items:center;gap:8px"><div class="logo">U</div><b>UNIVERSAL</b></div><div style="display:flex;gap:10px;align-items:center"><div class="balance" id="bal">0 UN</div><div class="dots" onclick="toggleMenu()">⋮</div></div></div>
+<div class="menu" id="menu"><div onclick="openPromo()">🎁 Promo</div><div onclick="window.open('https://t.me/buyunfromuniversal_bot')">💰 Buy UN</div><div onclick="window.open('https://t.me/universalhelpme_bot')">🆘 Universal Support</div></div>
+
+<div id="page-home">
+<div class="circle"><div class="liquid" id="liquid" style="height:0%"></div><div style="z-index:2;text-align:center"><div id="timer" style="font-size:32px;font-weight:900">00:00</div><div id="mineInfo">+0.1 UN</div><div id="minePct">Mining 0%</div></div></div>
+<div style="padding:0 16px"><button class="btn" id="mineBtn" onclick="doMine()">Start Mining</button></div>
+</div>
+
+<div id="page-friends" style="display:none"><div class="card"><b>Invite Friends</b><p style="color:#aaa">Invite friends, earn +5 UN each</p><input id="refLink" readonly><button class="btn" onclick="copyRef()">Copy Link</button><h3 id="friendCount">0 Friends</h3><div id="friendList"></div></div></div>
+
+<div id="page-tasks" style="display:none"><div class="card" id="taskList"></div></div>
+
+<div id="page-wallet" style="display:none"><div class="card"><small>Total Balance</small><h1 id="totalBal">0 UN</h1><p>Mined: <span id="mMined">0</span> | Referral: <span id="mRef">0</span> | Tasks: <span id="mTask">0</span></p><input id="walletAddr" placeholder="0x Your EVM Wallet"><button class="btn" onclick="saveWallet()">Connect Wallet</button><br><br><button class="btn" onclick="showTransfer()">Transfer</button><br><br><button class="btn" style="background:#333" disabled>Withdraw 🔒 LOCKED</button><p style="color:#aaa">Withdrawals are locked for now. It will open soon.</p><div id="transferBox" style="display:none"><input id="toId" placeholder="User ID"><input id="amt" placeholder="Amount - Min 20 UN"><small style="color:#1e90ff">Minimum 20 UN</small><button class="btn" onclick="doTransfer()">Send</button></div></div></div>
+
+<div class="bottom"><div onclick="showPage('home',this)" class="active">🏠<br>Home</div><div onclick="showPage('friends',this)">👥<br>Friends</div><div onclick="showPage('tasks',this)">✅<br>Tasks</div><div onclick="showPage('wallet',this)">👛<br>Wallet</div></div>
+
+<div class="popup" id="promoPop"><div><h3>Enter Promo Code</h3><input id="promoCode" placeholder="UNIVERSAL or SUKOF"><button class="btn" onclick="doPromo()">Claim</button><br><br><button class="btn" style="background:#333" onclick="closePromo()">Close</button></div></div>
+
+<script>
+let tg=window.Telegram.WebApp; tg.expand();
+let user=tg.initDataUnsafe?.user || {id:123, first_name:"Test"};
+let API=""; let data=null;
+async function load(){ let r=await fetch(`/api/me?user_id=${user.id}&name=${encodeURIComponent(user.first_name)}`); data=await r.json(); document.getElementById('bal').innerText=data.balance+" UN"; document.getElementById('totalBal').innerText=data.balance+" UN"; document.getElementById('mMined').innerText=data.mined; document.getElementById('mRef').innerText=data.referral; document.getElementById('mTask').innerText=data.tasks_bal; document.getElementById('walletAddr').value=data.wallet||""; document.getElementById('refLink').value=data.referral_link; document.getElementById('friendCount').innerText=data.friends.length+" Friends"; document.getElementById('friendList').innerHTML=data.friends.map(f=>`<div>${f.name} - +5 UN</div>`).join(''); document.getElementById('taskList').innerHTML=data.tasks.map(t=>`<div class="task"><div><b>${t.title}</b><br><small>+${t.reward} UN</small></div>${t.done?'<span>✅ Done</span>':`<button class="btn" style="width:auto;padding:8px 14px" onclick="doTask(${t.id},'${t.link}')">Do Task</button>`}</div>`).join(''); updateTimer(); }
+function updateTimer(){ if(!data) return; let elapsed=Math.floor(Date.now()/1000)-data.last_mine; if(elapsed>=3600){ document.getElementById('timer').innerText="READY"; document.getElementById('minePct').innerText="Tap to Claim +0.1 UN"; document.getElementById('liquid').style.height="100%"; document.getElementById('mineBtn').innerText="Claim +0.1 UN"; } else { let left=3600-elapsed; let m=Math.floor(left/60), s=left%60; document.getElementById('timer').innerText=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; let pct=Math.floor(elapsed/3600*100); document.getElementById('minePct').innerText=`Mining ${pct}%`; document.getElementById('liquid').style.height=pct+"%"; document.getElementById('mineBtn').innerText="Mining..."; } }
+setInterval(updateTimer,1000);
+async function doMine(){ let r=await fetch('/api/mine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id})}); let j=await r.json(); if(!j.ok) alert("Wait "+j.wait+" seconds"); load(); }
+async function doTask(id,link){ window.open(link,'_blank'); await fetch('/api/claim_task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,task_id:id})}); load(); }
+function toggleMenu(){ let m=document.getElementById('menu'); m.style.display=m.style.display=='block'?'none':'block'; }
+function openPromo(){ toggleMenu(); document.getElementById('promoPop').style.display='flex'; }
+function closePromo(){ document.getElementById('promoPop').style.display='none'; }
+async function doPromo(){ let code=document.getElementById('promoCode').value; let r=await fetch('/api/promo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,code})}); let j=await r.json(); alert(j.ok?"Promo claimed!":"Failed: "+j.msg); closePromo(); load(); }
+function copyRef(){ navigator.clipboard.writeText(document.getElementById('refLink').value); alert("Copied!"); }
+function showPage(p,el){ ['home','friends','tasks','wallet'].forEach(x=>document.getElementById('page-'+x).style.display=x==p?'block':'none'); document.querySelectorAll('.bottom div').forEach(d=>d.classList.remove('active')); el.classList.add('active'); }
+function showTransfer(){ document.getElementById('transferBox').style.display='block'; }
+async function doTransfer(){ let r=await fetch('/api/transfer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,to_id:document.getElementById('toId').value,amount:document.getElementById('amt').value})}); let j=await r.json(); alert(j.ok?"Sent!":"Failed: "+j.msg); load(); }
+async function saveWallet(){ await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:user.id,wallet:document.getElementById('walletAddr').value})}); alert("Wallet Connected"); }
+load();
+</script></body></html>
